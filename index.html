@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#115e59" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Nilai Spensago" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>SPENSAGO NILAI PRO — Pengolah Nilai & Katrol Rapor (7A s.d. 9H)</title>
+  <!-- SheetJS CDN (optional online enhancement; built-in XLS/CSV/Print works 100% offline!) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --teal-dark: #115e59;
+      --teal-main: #0f766e;
+      --teal-soft: #ecfdf5;
+      --slate-dark: #0f172a;
+      --slate-mid: #334155;
+      --slate-light: #f8fafc;
+      --border: #cbd5e1;
+      --amber-soft: #fef3c7;
+      --amber-dark: #b45309;
+      --red-soft: #fef2f2;
+      --red-dark: #991b1b;
+      --blue-soft: #eff6ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    body { background: #f1f5f9; color: var(--slate-dark); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* Top App Bar */
+    .topbar {
+      background: linear-gradient(135deg, var(--slate-dark), var(--teal-dark));
+      color: #fff;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+    .brand h1 { font-size: 1.08rem; font-weight: 700; letter-spacing: 0.3px; }
+    .brand p { font-size: 0.76rem; color: #cbd5e1; margin-top: 2px; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+
+    .btn {
+      border: none;
+      border-radius: 7px;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: #14b8a6; color: #042f2e; }
+    .btn-primary:hover { background: #2dd4bf; }
+    .btn-amber { background: #f59e0b; color: #451a03; }
+    .btn-amber:hover { background: #fbbf24; }
+    .btn-light { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.25); }
+    .btn-light:hover { background: rgba(255,255,255,0.24); }
+    .btn-dark { background: var(--slate-dark); color: #fff; }
+    .btn-teal { background: var(--teal-dark); color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-sm { padding: 4px 8px; font-size: 0.74rem; }
+
+    /* Class Selector Bar */
+    .class-bar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .jenjang-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .jenjang-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--slate-mid);
+      min-width: 72px;
+      text-transform: uppercase;
+    }
+    .chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--slate-light);
+      color: var(--slate-mid);
+      cursor: pointer;
+      position: relative;
+    }
+    .chip.has-data {
+      border-color: #99f6e4;
+      background: #f0fdfa;
+      color: var(--teal-dark);
+    }
+    .chip.active {
+      background: var(--teal-dark);
+      color: #fff;
+      border-color: var(--teal-dark);
+      box-shadow: 0 2px 6px rgba(17,94,89,0.3);
+    }
+    .chip .badge-cnt {
+      font-size: 0.68rem;
+      opacity: 0.85;
+      margin-left: 3px;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1440px;
+      width: 100%;
+      margin: 14px auto;
+      padding: 0 14px 40px;
+      flex: 1;
+    }
+
+    /* Summary Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .stat-card .lbl { font-size: 0.72rem; color: #64748b; font-weight: 600; text-transform: uppercase; }
+    .stat-card .val { font-size: 1.35rem; font-weight: 800; color: var(--slate-dark); margin-top: 3px; }
+    .stat-card.accent { background: var(--teal-soft); border-color: #a7f3d0; }
+    .stat-card.accent .val { color: var(--teal-dark); }
+
+    /* Panel Card */
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .card-title { font-size: 1rem; font-weight: 700; color: var(--slate-dark); }
+    .card-sub { font-size: 0.78rem; color: #64748b; }
+
+    /* Tabs inside Class View */
+    .view-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .vtab {
+      padding: 6px 13px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      cursor: pointer;
+    }
+    .vtab.active { background: var(--slate-dark); color: #fff; border-color: var(--slate-dark); }
+
+    /* Table Styles */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 68vh;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      min-width: 980px;
+    }
+    th {
+      background: var(--slate-dark);
+      color: #fff;
+      font-weight: 600;
+      padding: 8px 6px;
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      border: 1px solid #334155;
+      white-space: nowrap;
+    }
+    th.teal-th { background: var(--teal-dark); }
+    th.amber-th { background: var(--amber-dark); }
+    td {
+      padding: 5px 6px;
+      border: 1px solid #e2e8f0;
+      text-align: center;
+    }
+    tr:nth-child(even) td { background: #f8fafc; }
+    td.nama-col { text-align: left; font-weight: 600; min-width: 210px; position: sticky; left: 0; background: inherit; z-index: 5; }
+    td.desc-col { text-align: left; min-width: 310px; font-size: 0.75rem; line-height: 1.35; }
+
+    input.score-in {
+      width: 52px;
+      padding: 4px 3px;
+      text-align: center;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #fff;
+    }
+    input.score-in:focus { outline: 2px solid var(--teal-main); border-color: var(--teal-main); }
+    input.asas-in {
+      background: #fffbeb;
+      border-color: #f59e0b;
+      color: #78350f;
+    }
+    input.ket-in {
+      width: 66px;
+      padding: 4px;
+      text-align: center;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      font-size: 0.76rem;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .pill-ok { background: #dcfce7; color: #166534; }
+    .pill-no { background: #fee2e2; color: #991b1b; }
+    .pill-rapor { background: var(--teal-soft); color: var(--teal-dark); font-size: 0.85rem; padding: 3px 10px; border: 1px solid #99f6e4; }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.6);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      max-width: 560px;
+      width: 100%;
+      padding: 18px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h2 { font-size: 1.05rem; margin-bottom: 10px; color: var(--slate-dark); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 0.76rem; font-weight: 700; color: var(--slate-mid); }
+    .form-group input, .form-group select, .form-group textarea {
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.84rem;
+    }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 12px;
+      font-size: 0.76rem;
+      color: #64748b;
+      border-top: 1px solid var(--border);
+      background: #fff;
+    }
+
+    /* Print Styling (A4/F4 Official Kop Surat) */
+    .print-only { display: none; }
+    @media print {
+      .topbar, .class-bar, .no-print, footer { display: none !important; }
+      body { background: #fff; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .card { border: none; box-shadow: none; padding: 0; }
+      .table-wrap { max-height: none; overflow: visible; border: none; }
+      table { min-width: 100%; font-size: 9pt; }
+      th { background: #e2e8f0 !important; color: #000 !important; border: 1px solid #000; position: static; }
+      td { border: 1px solid #000; color: #000; }
+      input.score-in, input.ket-in { border: none; background: transparent; padding: 0; width: auto; }
+      .print-only { display: block; }
+      .kop-surat {
+        text-align: center;
+        border-bottom: 3px double #000;
+        padding-bottom: 8px;
+        margin-bottom: 12px;
+      }
+      .kop-surat h2 { font-size: 13pt; margin: 0; text-transform: uppercase; }
+      .kop-surat h3 { font-size: 14pt; margin: 2px 0; text-transform: uppercase; }
+      .kop-surat p { font-size: 9pt; margin: 0; }
+      .ttd-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        margin-top: 24px;
+        font-size: 9.5pt;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <h1>SPENSAGO NILAI PRO — SMP Negeri 1 Gondang</h1>
+      <p>Pengolah Nilai, ASAS Ganjil, Katrol Rapor & Deskripsi e-Rapor (Kelas VII-A s.d. IX-H)</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-primary" onclick="openAddClassModal()">+ Tambah Kelas</button>
+      <button class="btn btn-amber" onclick="openSettingsModal()">⚙ Parameter Global</button>
+      <button class="btn btn-light" onclick="exportExcelAll()">📥 Ekspor Excel (.xlsx)</button>
+      <button class="btn btn-light" onclick="window.print()">🖨 Cetak / PDF</button>
+      <button class="btn btn-light" id="btnInstallPWA" style="display:none;" onclick="installPWA()">📲 Instal Aplikasi</button>
+      <button class="btn btn-light" onclick="openHelpModal()">❓ Panduan APK/iOS</button>
+    </div>
+  </header>
+
+  <!-- CLASS NAVIGATION (7A s.d. 9H + Custom Classes) -->
+  <nav class="class-bar" id="classBar"></nav>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="container">
+    <!-- Official Kop Surat for Print -->
+    <div class="print-only kop-surat">
+      <h2>PEMERINTAH KABUPATEN MOJOKERTO — DINAS PENDIDIKAN</h2>
+      <h3>SMP NEGERI 1 GONDANG</h3>
+      <p>Jalan Raya Karangkuten, Kecamatan Gondang, Kabupaten Mojokerto, Jawa Timur</p>
+    </div>
+
+    <!-- Stats Summary -->
+    <section class="stats-grid" id="statsGrid"></section>
+
+    <!-- Main Card -->
+    <section class="card">
+      <div class="card-header no-print">
+        <div>
+          <div class="card-title" id="activeClassTitle">Kelas VII-A (7A)</div>
+          <div class="card-sub" id="activeClassSub">Wali Kelas: - | Guru Mapel: Ilyas, S.Pd.</div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <div class="view-tabs">
+            <button class="vtab active" id="tabInput" onclick="switchTab('input')">1. Nilai Asli & Input ASAS</button>
+            <button class="vtab" id="tabKatrol" onclick="switchTab('katrol')">2. Katrol Rapor & e-Rapor</button>
+            <button class="vtab" id="tabRekap" onclick="switchTab('rekap')">3. Rekap Semua Kelas</button>
+          </div>
+          <button class="btn btn-teal btn-sm" onclick="openAddStudentModal()">+ Tambah Siswa</button>
+          <button class="btn btn-dark btn-sm" onclick="openBulkPasteModal()">📋 Tempel Data Siswa</button>
+          <button class="btn btn-light btn-sm" style="color:#0f172a; border-color:#cbd5e1;" onclick="editActiveClassMeta()">✏ Edit Kelas</button>
+        </div>
+      </div>
+
+      <div class="print-only" style="margin-bottom:10px; font-size:10pt;">
+        <strong id="printDocTitle">DAFTAR NILAI SEMESTER GANJIL 2026/2027</strong><br/>
+        <span id="printDocSub"></span>
+      </div>
+
+      <div class="table-wrap" id="tableContainer"></div>
+
+      <!-- Official Signature Block for Print -->
+      <div class="print-only ttd-grid">
+        <div>
+          Mengetahui,<br/>
+          Kepala SMP Negeri 1 Gondang
+          <br/><br/><br/><br/>
+          <strong><u>Drs. Sutrisno Slamet, M.Pd.</u></strong><br/>
+          NIP. 19670514 199412 1 002
+        </div>
+        <div>
+          Gondang, Desember 2026<br/>
+          Guru Mata Pelajaran Bahasa Indonesia
+          <br/><br/><br/><br/>
+          <strong><u>Ilyas, S.Pd.</u></strong><br/>
+          NIP. 19690805 200701 1 026
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Powered by Ilyas Auliya Alqarany Spensago &bull; Data tersimpan otomatis secara offline di perangkat Anda
+  </footer>
+
+  <!-- MODAL: TAMBAH KELAS -->
+  <div class="modal-backdrop" id="modalAddClass">
+    <div class="modal">
+      <h2>+ Tambah Kelas / Rombel Baru</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Kode Kelas (Contoh: 7I, 8A, 9I)</label>
+          <input type="text" id="newClassCode" placeholder="Misal: 8A atau 7I" maxlength="6" />
+        </div>
+        <div class="form-group">
+          <label>Tingkat / Jenjang</label>
+          <select id="newClassJenjang">
+            <option value="7">Kelas VII (7)</option>
+            <option value="8">Kelas VIII (8)</option>
+            <option value="9">Kelas IX (9)</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Nama Wali Kelas</label>
+          <input type="text" id="newClassWali" placeholder="Contoh: Drs. Ahmad Fauzi, M.Pd." />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-light" style="color:#334155; border-color:#cbd5e1;" onclick="closeModal('modalAddClass')">Batal</button>
+        <button class="btn btn-teal" onclick="saveNewClass()">Simpan Kelas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TAMBAH SISWA -->
+  <div class="modal-backdrop" id="modalAddStudent">
+    <div class="modal">
+      <h2>+ Tambah Siswa ke Kelas <span id="lblAddStClass"></span></h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>NIS</label>
+          <input type="text" id="stNis" placeholder="10550" />
+        </div>
+        <div class="form-group">
+          <label>NISN</label>
+          <input type="text" id="stNisn" placeholder="0131234567" />
+        </div>
+        <div class="form-group full">
+          <label>Nama Lengkap Siswa</label>
+          <input type="text" id="stNama" placeholder="NAMA LENGKAP SISWA" />
+        </div>
+        <div class="form-group">
+          <label>Jenis Kelamin (L/P)</label>
+          <select id="stLp">
+            <option value="L">L (Laki-laki)</option>
+            <option value="P">P (Perempuan)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Catatan / Jabatan Kelas</label>
+          <input type="text" id="stKet" placeholder="Ketua / Waka / BD 1 / ABK / kosong" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-light" style="color:#334155; border-color:#cbd5e1;" onclick="closeModal('modalAddStudent')">Batal</button>
+        <button class="btn btn-teal" onclick="saveNewStudent()">Tambahkan Siswa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TEMPEL DATA SISWA MASSAL (COPY-PASTE DARI EXCEL) -->
+  <div class="modal-backdrop" id="modalBulkPaste">
+    <div class="modal">
+      <h2>📋 Tempel Daftar Siswa dari Excel (<span id="lblBulkClass"></span>)</h2>
+      <p style="font-size:0.78rem; color:#475569; margin-bottom:8px;">
+        Salin baris dari Excel dengan urutan kolom: <strong>NIS [Tab] NISN [Tab] Nama Siswa [Tab] L/P</strong> lalu tempel di bawah ini:
+      </p>
+      <div class="form-group full">
+        <textarea id="bulkText" rows="8" placeholder="10601&#9;0139988776&#9;BUDI SANTOSO&#9;L&#10;10602&#9;0139988777&#9;SITI AMINAH&#9;P"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-light" style="color:#334155; border-color:#cbd5e1;" onclick="closeModal('modalBulkPaste')">Batal</button>
+        <button class="btn btn-teal" onclick="processBulkPaste()">Impor Siswa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PARAMETER GLOBAL -->
+  <div class="modal-backdrop" id="modalSettings">
+    <div class="modal">
+      <h2>⚙ Pengaturan Parameter Global (Berlaku Semua Kelas)</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>KKTP Sekolah (Batas Tuntas)</label>
+          <input type="number" id="cfgKktp" min="50" max="90" />
+        </div>
+        <div class="form-group">
+          <label>Batas Atas Target Katrol</label>
+          <input type="number" id="cfgMaxKatrol" min="85" max="100" />
+        </div>
+        <div class="form-group">
+          <label>Bobot Formatif (%)</label>
+          <input type="number" id="cfgBobotFmt" min="0" max="100" />
+        </div>
+        <div class="form-group">
+          <label>Bobot Sumatif Nov / STS (%)</label>
+          <input type="number" id="cfgBobotSts" min="0" max="100" />
+        </div>
+        <div class="form-group">
+          <label>Bobot ASAS Ganjil Des (%)</label>
+          <input type="number" id="cfgBobotAsas" min="0" max="100" />
+        </div>
+        <div class="form-group">
+          <label>Bonus Pengurus Kelas (+Poin)</label>
+          <input type="number" id="cfgBonus" min="0" max="5" />
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+        <button class="btn btn-danger btn-sm" onclick="resetDefaultData()">↺ Reset Data Awal</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-light" style="color:#334155; border-color:#cbd5e1;" onclick="closeModal('modalSettings')">Tutup</button>
+          <button class="btn btn-teal" onclick="saveSettings()">Simpan Pengaturan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PANDUAN INSTALASI APK / iOS / TABLET / PC -->
+  <div class="modal-backdrop" id="modalHelp">
+    <div class="modal">
+      <h2>📲 Cara Instal Aplikasi di HP Android (APK), iOS, Tablet & PC</h2>
+      <div style="font-size:0.82rem; line-height:1.55; color:#1e293b; display:flex; flex-direction:column; gap:10px;">
+        <div>
+          <strong>1. Android (HP & Tablet):</strong><br/>
+          • Buka <code>index.html</code> di Google Chrome lalu ketuk ikon <strong>⋮ (Titik Tiga) → Instal Aplikasi / Tambahkan ke Layar Utama</strong>.<br/>
+          • Untuk membangun file <strong>.APK</strong> installer: unggah folder aplikasi ini (berisi <code>index.html</code>, <code>manifest.json</code>, <code>sw.js</code>, dan ikon) ke layanan gratis seperti <strong>WebIntoApp.com</strong>, <strong>Median.co</strong>, atau <strong>PWABuilder.com</strong>, lalu unduh file <code>.apk</code> siap sebar.
+        </div>
+        <div>
+          <strong>2. iOS (iPhone & iPad):</strong><br/>
+          • Buka halaman aplikasi di browser <strong>Safari</strong>, ketuk tombol <strong>Bagikan (Share ⬆)</strong> di bagian bawah/atas layar, lalu pilih <strong>Tambahkan ke Layar Utama (Add to Home Screen)</strong>.
+        </div>
+        <div>
+          <strong>3. PC / Laptop (Windows & Mac):</strong><br/>
+          • Buka di Google Chrome atau Microsoft Edge, klik ikon <strong>Instal (⊕)</strong> di ujung kanan bilah alamat URL agar aplikasi terpasang di Desktop & Start Menu dan berjalan penuh secara <strong>offline</strong>.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-teal" onclick="closeModal('modalHelp')">Mengerti</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const DEFAULT_CLASSES = {"7A": {"code": "7A", "roman": "VII-A", "jenjang": "7", "wali": "Wali Kelas VII-A", "students": [{"no": 1, "nis": "10516", "nisn": "0137753300", "nama": "ABI DWI PRASETYO", "lp": "L", "ket": "", "t1": 78, "t2": 80, "uh1": 91, "uh2": 88, "t3": 78, "sts": 59, "asas": ""}, {"no": 2, "nis": "10517", "nisn": "0136295617", "nama": "ABID KUSNUL HANAFI", "lp": "L", "ket": "", "t1": 78, "t2": 88, "uh1": 90, "uh2": 75, "t3": 78, "sts": 47, "asas": ""}, {"no": 3, "nis": "10518", "nisn": "0135314386", "nama": "ACHMAD ANDRE ALFIANSYAH", "lp": "L", "ket": "ABK", "t1": 70, "t2": 72, "uh1": 68, "uh2": 68, "t3": 72, "sts": 52, "asas": ""}, {"no": 4, "nis": "10519", "nisn": "0146279264", "nama": "ACHMAD ATA ABIZAR", "lp": "L", "ket": "", "t1": 78, "t2": 80, "uh1": 88, "uh2": 87, "t3": 78, "sts": 50, "asas": ""}, {"no": 5, "nis": "10520", "nisn": "3141176028", "nama": "ADDINA AUFA", "lp": "P", "ket": "", "t1": 92, "t2": 94, "uh1": 96, "uh2": 100, "t3": 94, "sts": 63, "asas": ""}, {"no": 6, "nis": "10521", "nisn": "0131930194", "nama": "AHMAD DWI ARVIAN RAMADHANI", "lp": "L", "ket": "", "t1": 74, "t2": 94, "uh1": 86, "uh2": 93, "t3": 76, "sts": 62, "asas": ""}, {"no": 7, "nis": "10522", "nisn": "0134897926", "nama": "ALBERNINO IBRAHIM", "lp": "L", "ket": "", "t1": 78, "t2": 75, "uh1": 88, "uh2": 94, "t3": 76, "sts": 60, "asas": ""}, {"no": 8, "nis": "10523", "nisn": "3139268477", "nama": "ALIKA CHALINA FATIYATURAHMA", "lp": "P", "ket": "+2", "t1": 92, "t2": 88, "uh1": 96, "uh2": 97, "t3": 80, "sts": 72, "asas": ""}, {"no": 9, "nis": "10524", "nisn": "3139351340", "nama": "ANDREANO PRATAMA SUGIARTO", "lp": "L", "ket": "Ketua", "t1": 78, "t2": 80, "uh1": 94, "uh2": 94, "t3": 76, "sts": 60, "asas": ""}, {"no": 10, "nis": "10525", "nisn": "3148812327", "nama": "ANINDYA KHANZA CALISA PUTRI", "lp": "P", "ket": "+1", "t1": 88, "t2": 91, "uh1": 93, "uh2": 79, "t3": 76, "sts": 55, "asas": ""}, {"no": 11, "nis": "10526", "nisn": "0139186812", "nama": "AYU LARASATI NAFIZA PUTRI", "lp": "P", "ket": "", "t1": 92, "t2": 82, "uh1": 94, "uh2": 93, "t3": 80, "sts": 60, "asas": ""}, {"no": 12, "nis": "10527", "nisn": "0138888980", "nama": "BADRA NAYAKA PUTRA DWI PENI", "lp": "L", "ket": "", "t1": 78, "t2": 83, "uh1": 93, "uh2": 90, "t3": 78, "sts": 62, "asas": ""}, {"no": 13, "nis": "10528", "nisn": "0147162761", "nama": "ELINA DWI NATASYA", "lp": "P", "ket": "", "t1": 94, "t2": 94, "uh1": 95, "uh2": 96, "t3": 80, "sts": 63, "asas": ""}, {"no": 14, "nis": "10529", "nisn": "3141615980", "nama": "ELSA NUR AFIDAH", "lp": "P", "ket": "", "t1": 78, "t2": 94, "uh1": 89, "uh2": 90, "t3": 91, "sts": 60, "asas": ""}, {"no": 15, "nis": "10530", "nisn": "3130477075", "nama": "FAUZIYAH RAFIFA ZAHRA", "lp": "P", "ket": "", "t1": 78, "t2": 96, "uh1": 94, "uh2": 96, "t3": 94, "sts": 70, "asas": ""}, {"no": 16, "nis": "10531", "nisn": "0147627339", "nama": "FEBLIN ANANDHA PUTRI", "lp": "P", "ket": "+1", "t1": 84, "t2": 94, "uh1": 96, "uh2": 96, "t3": 75, "sts": 58, "asas": ""}, {"no": 17, "nis": "10532", "nisn": "0139276335", "nama": "IQNA NURIA SABIQISMA", "lp": "P", "ket": "", "t1": 78, "t2": 88, "uh1": 96, "uh2": 94, "t3": 80, "sts": 59, "asas": ""}, {"no": 18, "nis": "10533", "nisn": "0133168009", "nama": "JIHAN ALYA NARAYA", "lp": "P", "ket": "", "t1": 92, "t2": 80, "uh1": 95, "uh2": 94, "t3": 80, "sts": 65, "asas": ""}, {"no": 19, "nis": "10534", "nisn": "0146200926", "nama": "MILAN NAUFAL MUBAROQ", "lp": "L", "ket": "", "t1": 78, "t2": 80, "uh1": 92, "uh2": 90, "t3": 76, "sts": 59, "asas": ""}, {"no": 20, "nis": "10535", "nisn": "0135531915", "nama": "MOCHAMAD ARGANTA YUDHA PRATAMA", "lp": "L", "ket": "", "t1": 82, "t2": 88, "uh1": 90, "uh2": 92, "t3": 78, "sts": 64, "asas": ""}, {"no": 21, "nis": "10536", "nisn": "0132798928", "nama": "MUHAMMAD ALNOVERO ASSEGAF WIB", "lp": "L", "ket": "", "t1": 78, "t2": 94, "uh1": 92, "uh2": 96, "t3": 78, "sts": 65, "asas": ""}, {"no": 22, "nis": "10537", "nisn": "0138178492", "nama": "MUHAMMAD AZKA SANDY SAPUTRA", "lp": "L", "ket": "", "t1": 78, "t2": 94, "uh1": 90, "uh2": 86, "t3": 78, "sts": 64, "asas": ""}, {"no": 23, "nis": "10538", "nisn": "0133140739", "nama": "MUHAMMAD FAJAR SHAFI'I", "lp": "L", "ket": "", "t1": 78, "t2": 80, "uh1": 80, "uh2": 88, "t3": 76, "sts": 63, "asas": ""}, {"no": 24, "nis": "10539", "nisn": "0147750234", "nama": "MUHAMMAD HAIYCAL AL MUSYAWWA", "lp": "L", "ket": "", "t1": 78, "t2": 86, "uh1": 93, "uh2": 95, "t3": 76, "sts": 59, "asas": ""}, {"no": 25, "nis": "10540", "nisn": "0131971107", "nama": "MUHAMMAD RADJA SYAHPUTRA", "lp": "L", "ket": "", "t1": 78, "t2": 88, "uh1": 93, "uh2": 94, "t3": 76, "sts": 63, "asas": ""}, {"no": 26, "nis": "10541", "nisn": "0149176594", "nama": "NABILLA DWI RAHAYU", "lp": "P", "ket": "+2", "t1": 88, "t2": 88, "uh1": 94, "uh2": 87, "t3": 88, "sts": 66, "asas": ""}, {"no": 27, "nis": "10542", "nisn": "0146288479", "nama": "NADYA DWI RASTY", "lp": "P", "ket": "", "t1": 78, "t2": 75, "uh1": 88, "uh2": 91, "t3": 76, "sts": 54, "asas": ""}, {"no": 28, "nis": "10543", "nisn": "0137827069", "nama": "NOY APRILLIO NIWANSYAH", "lp": "L", "ket": "", "t1": 78, "t2": 94, "uh1": 92, "uh2": 78, "t3": 80, "sts": 58, "asas": ""}, {"no": 29, "nis": "10544", "nisn": "3138201033", "nama": "SEKAR AYU PUJILESTARI", "lp": "P", "ket": "", "t1": 92, "t2": 94, "uh1": 93, "uh2": 94, "t3": 88, "sts": 64, "asas": ""}, {"no": 30, "nis": "10545", "nisn": "3137911597", "nama": "SELFI MAE ERISKA", "lp": "P", "ket": "", "t1": 78, "t2": 94, "uh1": 96, "uh2": 96, "t3": 85, "sts": 72, "asas": ""}, {"no": 31, "nis": "10546", "nisn": "0133344628", "nama": "SESYA ARINTA", "lp": "P", "ket": "Waka", "t1": 78, "t2": 96, "uh1": 96, "uh2": 98, "t3": 80, "sts": 60, "asas": ""}, {"no": 32, "nis": "10547", "nisn": "0142609330", "nama": "SHAFIRA ADELIA WAHID", "lp": "P", "ket": "", "t1": 78, "t2": 94, "uh1": 92, "uh2": 95, "t3": 88, "sts": 65, "asas": ""}]}, "7B": {"code": "7B", "roman": "VII-B", "jenjang": "7", "wali": "Ani Rosidah, S.Pd.", "students": [{"no": 1, "nis": "10548", "nisn": "0137423887", "nama": "ACHMAD ABIMANYU CHASBULLOH", "lp": "L", "ket": "", "t1": 80, "t2": 94, "uh1": 98, "uh2": 92, "t3": 85, "sts": 62, "asas": ""}, {"no": 2, "nis": "10549", "nisn": "3136658552", "nama": "ADITYA REZKY ANUGERAH", "lp": "L", "ket": "", "t1": 80, "t2": 80, "uh1": 85, "uh2": 88, "t3": 75, "sts": 55, "asas": ""}, {"no": 3, "nis": "10550", "nisn": "3137098458", "nama": "AFIKHIYAK IHAN PRATAMA", "lp": "L", "ket": "+1", "t1": 88, "t2": 80, "uh1": 75, "uh2": 83, "t3": 85, "sts": 64, "asas": ""}, {"no": 4, "nis": "10551", "nisn": "0144741005", "nama": "AHMAD AINUR FAJAR", "lp": "L", "ket": "", "t1": 78, "t2": 84, "uh1": 80, "uh2": 85, "t3": 73, "sts": 67, "asas": ""}, {"no": 5, "nis": "10552", "nisn": "0135575048", "nama": "ALFARO PUTRA WIDYATMIKO", "lp": "L", "ket": "", "t1": 78, "t2": 88, "uh1": 85, "uh2": 80, "t3": 75, "sts": 57, "asas": ""}, {"no": 6, "nis": "10553", "nisn": "0141312345", "nama": "ALICIA WARDHATUL ZHAHIRA", "lp": "P", "ket": "", "t1": 85, "t2": 80, "uh1": 90, "uh2": 80, "t3": 96, "sts": 50, "asas": ""}, {"no": 7, "nis": "10554", "nisn": "0138126893", "nama": "ALMIRA DIVYA SASI KIRANA", "lp": "P", "ket": "", "t1": 80, "t2": 80, "uh1": 80, "uh2": 75, "t3": 73, "sts": 57, "asas": ""}, {"no": 8, "nis": "10555", "nisn": "3134577710", "nama": "ANINDITA NAYLA VISTRA", "lp": "P", "ket": "", "t1": 78, "t2": 88, "uh1": 80, "uh2": 100, "t3": 88, "sts": 50, "asas": ""}, {"no": 9, "nis": "10556", "nisn": "0135852869", "nama": "ARSYILLA QURROTA A'YUNIN", "lp": "P", "ket": "", "t1": 80, "t2": 80, "uh1": 80, "uh2": 80, "t3": 88, "sts": 60, "asas": ""}, {"no": 10, "nis": "10557", "nisn": "0133812203", "nama": "CINTA TAHLITA FEBRIANTI", "lp": "P", "ket": "", "t1": 85, "t2": 84, "uh1": 80, "uh2": 78, "t3": 80, "sts": 55, "asas": ""}, {"no": 11, "nis": "10558", "nisn": "3136470976", "nama": "DAMAR RAMADAN PUTRA ARINJI", "lp": "L", "ket": "", "t1": 78, "t2": 80, "uh1": 100, "uh2": 80, "t3": 74, "sts": 52, "asas": ""}, {"no": 12, "nis": "10559", "nisn": "0143975453", "nama": "DAVIAN ZHANUAR PUTRA", "lp": "L", "ket": "", "t1": 76, "t2": 80, "uh1": 80, "uh2": 84, "t3": 91, "sts": 64, "asas": ""}, {"no": 13, "nis": "10560", "nisn": "3137392772", "nama": "DISYA SUKMA WIDIANISHA", "lp": "P", "ket": "", "t1": 80, "t2": 80, "uh1": 92, "uh2": 95, "t3": 81, "sts": 52, "asas": ""}, {"no": 14, "nis": "10561", "nisn": "0138493685", "nama": "DZAKIRA TALITA AZZAHRA", "lp": "P", "ket": "", "t1": 94, "t2": 95, "uh1": 96, "uh2": 95, "t3": 93, "sts": 71, "asas": ""}, {"no": 15, "nis": "10562", "nisn": "0136680502", "nama": "ELSA ANDRIANI RAMADHAN", "lp": "P", "ket": "Ketua", "t1": 80, "t2": 84, "uh1": 88, "uh2": 85, "t3": 96, "sts": 81, "asas": ""}, {"no": 16, "nis": "10563", "nisn": "3136893055", "nama": "FEBRIANTI ZULAEHA PUTRI", "lp": "P", "ket": "", "t1": 88, "t2": 96, "uh1": 95, "uh2": 90, "t3": 96, "sts": 74, "asas": ""}, {"no": 17, "nis": "10564", "nisn": "0139408944", "nama": "ILHAM SURYA SAPUTRA", "lp": "L", "ket": "", "t1": 78, "t2": 76, "uh1": 76, "uh2": 78, "t3": 96, "sts": 33, "asas": ""}, {"no": 18, "nis": "10565", "nisn": "3130842768", "nama": "JIHAN SALSABILLA", "lp": "P", "ket": "", "t1": 88, "t2": 88, "uh1": 96, "uh2": 95, "t3": 92, "sts": 57, "asas": ""}, {"no": 19, "nis": "10566", "nisn": "3139876202", "nama": "KEVIN DWI BUDI WIRATAMA", "lp": "L", "ket": "", "t1": 85, "t2": 80, "uh1": 88, "uh2": 80, "t3": 91, "sts": 64, "asas": ""}, {"no": 20, "nis": "10567", "nisn": "3149893333", "nama": "KHANIA SELISA SAFITRI", "lp": "P", "ket": "", "t1": 78, "t2": 88, "uh1": 88, "uh2": 88, "t3": 88, "sts": 81, "asas": ""}, {"no": 21, "nis": "10568", "nisn": "0147145845", "nama": "MOHAMMAD AKBAR SATRIA YOGA YUDHA", "lp": "L", "ket": "", "t1": 72, "t2": 72, "uh1": 65, "uh2": 70, "t3": 74, "sts": 55, "asas": ""}, {"no": 22, "nis": "10569", "nisn": "0131073862", "nama": "MUHAMAD WILDAN ZULVA PURNAMA", "lp": "L", "ket": "", "t1": 76, "t2": 78, "uh1": 76, "uh2": 78, "t3": 86, "sts": 62, "asas": ""}, {"no": 23, "nis": "10570", "nisn": "0131039416", "nama": "MUHAMMAD AFIF AHWAL ARIFIN", "lp": "L", "ket": "", "t1": 78, "t2": 80, "uh1": 95, "uh2": 90, "t3": 95, "sts": 74, "asas": ""}, {"no": 24, "nis": "10571", "nisn": "0143110242", "nama": "MUHAMMAD RIF'AN HALIMI", "lp": "L", "ket": "", "t1": 76, "t2": 78, "uh1": 76, "uh2": 78, "t3": 81, "sts": 52, "asas": ""}, {"no": 25, "nis": "10572", "nisn": "0136087506", "nama": "MUHAMMAD SAIFUDIN ZAKARIYA", "lp": "L", "ket": "", "t1": 76, "t2": 80, "uh1": 80, "uh2": 78, "t3": 69, "sts": 74, "asas": ""}, {"no": 26, "nis": "10573", "nisn": "3134698386", "nama": "MUKHAMAD NAZRIL PANJI ARMADA", "lp": "L", "ket": "", "t1": 80, "t2": 88, "uh1": 90, "uh2": 85, "t3": 91, "sts": 69, "asas": ""}, {"no": 27, "nis": "10574", "nisn": "3138998046", "nama": "NADIA AULIA RAHMA ARIFTA", "lp": "P", "ket": "", "t1": 80, "t2": 84, "uh1": 95, "uh2": 85, "t3": 96, "sts": 60, "asas": ""}, {"no": 28, "nis": "10575", "nisn": "0149463275", "nama": "NAZWA APRILIA", "lp": "P", "ket": "", "t1": 78, "t2": 84, "uh1": 95, "uh2": 85, "t3": 100, "sts": 67, "asas": ""}, {"no": 29, "nis": "10576", "nisn": "0135402671", "nama": "PINA MANDA", "lp": "P", "ket": "", "t1": 80, "t2": 96, "uh1": 95, "uh2": 95, "t3": 98, "sts": 71, "asas": ""}, {"no": 30, "nis": "10577", "nisn": "0138070004", "nama": "REVALINA DWI RAHMAWATI", "lp": "P", "ket": "", "t1": 78, "t2": 80, "uh1": 90, "uh2": 75, "t3": 96, "sts": 71, "asas": ""}, {"no": 31, "nis": "10578", "nisn": "3140225063", "nama": "SALSABILA DWI LINTANGSARI", "lp": "P", "ket": "", "t1": 88, "t2": 88, "uh1": 93, "uh2": 93, "t3": 96, "sts": 41, "asas": ""}, {"no": 32, "nis": "10579", "nisn": "3149222640", "nama": "ZULFAN AZHAR RAIHAN", "lp": "L", "ket": "", "t1": 74, "t2": 84, "uh1": 80, "uh2": 75, "t3": 71, "sts": 64, "asas": ""}]}, "7C": {"code": "7C", "roman": "VII-C", "jenjang": "7", "wali": "Ema Mufidatus S, S.Pd.", "students": [{"no": 1, "nis": "10580", "nisn": "0148889492", "nama": "ABID PRANAJA PUTRA AGENG", "lp": "L", "ket": "", "t1": 92, "t2": 96, "uh1": 80, "uh2": 92, "t3": 91, "sts": 61, "asas": ""}, {"no": 2, "nis": "10581", "nisn": "3142882955", "nama": "ADINDA MAULIDYA ATSALITSA", "lp": "P", "ket": "", "t1": 95, "t2": 95, "uh1": 98, "uh2": 92, "t3": 88, "sts": 60, "asas": ""}, {"no": 3, "nis": "10582", "nisn": "0134906167", "nama": "ADINDA OKTAVIA RAHMA", "lp": "P", "ket": "", "t1": 92, "t2": 95, "uh1": 97, "uh2": 90, "t3": 95, "sts": 62, "asas": ""}, {"no": 4, "nis": "10584", "nisn": "3136150129", "nama": "ALFARIZI ZAFRAN QIANU AKHMADIE", "lp": "L", "ket": "", "t1": 80, "t2": 82, "uh1": 95, "uh2": 85, "t3": 80, "sts": 56, "asas": ""}, {"no": 5, "nis": "10585", "nisn": "0133732448", "nama": "ANNASTASYA PUTRI KIRANA", "lp": "P", "ket": "", "t1": 92, "t2": 95, "uh1": 98, "uh2": 100, "t3": 91, "sts": 63, "asas": ""}, {"no": 6, "nis": "10586", "nisn": "0144897215", "nama": "ARDIYAH YUKHE LESTAVANIA", "lp": "P", "ket": "", "t1": 93, "t2": 94, "uh1": 98, "uh2": 93, "t3": 88, "sts": 63, "asas": ""}, {"no": 7, "nis": "10587", "nisn": "0141350175", "nama": "BALQIS KHUMAIRA PUTRI SANTOSO", "lp": "P", "ket": "", "t1": 95, "t2": 94, "uh1": 99, "uh2": 94, "t3": 91, "sts": 65, "asas": ""}, {"no": 8, "nis": "10588", "nisn": "3139734886", "nama": "BIMANTARA ILHAM HABIBI", "lp": "L", "ket": "", "t1": 84, "t2": 88, "uh1": 95, "uh2": 91, "t3": 88, "sts": 59, "asas": ""}, {"no": 9, "nis": "10589", "nisn": "0138215944", "nama": "DERRY ALDIANO", "lp": "L", "ket": "", "t1": 86, "t2": 80, "uh1": 80, "uh2": 88, "t3": 88, "sts": 58, "asas": ""}, {"no": 10, "nis": "10590", "nisn": "3137836907", "nama": "DEVINKA NURIN AZIZAH", "lp": "P", "ket": "", "t1": 88, "t2": 95, "uh1": 95, "uh2": 88, "t3": 78, "sts": 57, "asas": ""}, {"no": 11, "nis": "10591", "nisn": "0148543828", "nama": "DZAKIYYA TALITA SAKHI", "lp": "P", "ket": "+2", "t1": 95, "t2": 96, "uh1": 94, "uh2": 94, "t3": 91, "sts": 64, "asas": ""}, {"no": 12, "nis": "10592", "nisn": "0148963573", "nama": "ELVINA AFRA ZUFAIRA", "lp": "P", "ket": "", "t1": 94, "t2": 95, "uh1": 98, "uh2": 95, "t3": 88, "sts": 64, "asas": ""}, {"no": 13, "nis": "10593", "nisn": "3131489376", "nama": "GITA AGUSTINA WIDAYANTI", "lp": "P", "ket": "+1", "t1": 86, "t2": 95, "uh1": 98, "uh2": 100, "t3": 88, "sts": 64, "asas": ""}, {"no": 14, "nis": "10594", "nisn": "0139791345", "nama": "KEYLA DWI AGUSTINA", "lp": "P", "ket": "", "t1": 84, "t2": 95, "uh1": 96, "uh2": 88, "t3": 94, "sts": 59, "asas": ""}, {"no": 15, "nis": "10595", "nisn": "0139122827", "nama": "LIZA AGUSTINA SAFITRI", "lp": "P", "ket": "", "t1": 88, "t2": 95, "uh1": 88, "uh2": 88, "t3": 94, "sts": 60, "asas": ""}, {"no": 16, "nis": "10596", "nisn": "0131323351", "nama": "M.ZAKI DWI ARIFIANTO", "lp": "L", "ket": "+1", "t1": 90, "t2": 95, "uh1": 80, "uh2": 90, "t3": 88, "sts": 58, "asas": ""}, {"no": 17, "nis": "10597", "nisn": "0136347031", "nama": "MUHAMAD EZA SYAHPUTRA", "lp": "L", "ket": "", "t1": 84, "t2": 88, "uh1": 90, "uh2": 94, "t3": 80, "sts": 56, "asas": ""}, {"no": 18, "nis": "10598", "nisn": "3134117277", "nama": "MUHAMMAD IZAM HUSEIN AL QIYAM", "lp": "L", "ket": "", "t1": 86, "t2": 95, "uh1": 95, "uh2": 94, "t3": 88, "sts": 61, "asas": ""}, {"no": 19, "nis": "10599", "nisn": "0132435214", "nama": "MUHAMMAD KHAFY ANDRIANSAH", "lp": "L", "ket": "", "t1": 84, "t2": 90, "uh1": 88, "uh2": 82, "t3": 80, "sts": 55, "asas": ""}, {"no": 20, "nis": "10600", "nisn": "0135191931", "nama": "MUHAMMAD REHAN SAPUTRA", "lp": "L", "ket": "", "t1": 86, "t2": 95, "uh1": 96, "uh2": 92, "t3": 80, "sts": 59, "asas": ""}, {"no": 21, "nis": "10601", "nisn": "0146202478", "nama": "MUHAMMAD SERGIO ZHENNOATHALLA", "lp": "L", "ket": "", "t1": 86, "t2": 94, "uh1": 96, "uh2": 85, "t3": 88, "sts": 59, "asas": ""}, {"no": 22, "nis": "10602", "nisn": "3137586039", "nama": "MUHAMMAD YUSUF AL FATIH", "lp": "L", "ket": "", "t1": 84, "t2": 91, "uh1": 98, "uh2": 91, "t3": 88, "sts": 60, "asas": ""}, {"no": 23, "nis": "10603", "nisn": "0138665393", "nama": "NAJWA KHEYLA ARIFAH", "lp": "P", "ket": "", "t1": 88, "t2": 95, "uh1": 90, "uh2": 96, "t3": 95, "sts": 62, "asas": ""}, {"no": 24, "nis": "10604", "nisn": "0136457038", "nama": "NIKHOLASH ADY YUANSYA", "lp": "L", "ket": "", "t1": 86, "t2": 94, "uh1": 95, "uh2": 88, "t3": 80, "sts": 58, "asas": ""}, {"no": 25, "nis": "10605", "nisn": "0135476852", "nama": "NOVI AMELIA PUTRI", "lp": "P", "ket": "", "t1": 84, "t2": 80, "uh1": 95, "uh2": 88, "t3": 88, "sts": 57, "asas": ""}, {"no": 26, "nis": "10606", "nisn": "0134684253", "nama": "RAFA SEPTIAN PUTRA", "lp": "L", "ket": "", "t1": 92, "t2": 88, "uh1": 90, "uh2": 87, "t3": 78, "sts": 56, "asas": ""}, {"no": 27, "nis": "10607", "nisn": "0137953117", "nama": "SAFIRA LAILATUL FAJRI", "lp": "P", "ket": "", "t1": 84, "t2": 93, "uh1": 88, "uh2": 88, "t3": 78, "sts": 55, "asas": ""}, {"no": 28, "nis": "10608", "nisn": "0133483514", "nama": "SHERIN AZQIARA PUTRI", "lp": "P", "ket": "", "t1": 90, "t2": 95, "uh1": 90, "uh2": 96, "t3": 88, "sts": 61, "asas": ""}, {"no": 29, "nis": "10609", "nisn": "3147258860", "nama": "SINTA BERLIAN MAHARANI", "lp": "P", "ket": "", "t1": 92, "t2": 95, "uh1": 90, "uh2": 94, "t3": 88, "sts": 61, "asas": ""}, {"no": 30, "nis": "10610", "nisn": "0133172708", "nama": "STEVAN RIVALDO PRADITA BRIANKA", "lp": "L", "ket": "", "t1": 78, "t2": 84, "uh1": 60, "uh2": 66, "t3": 74, "sts": 48, "asas": ""}, {"no": 31, "nis": "10611", "nisn": "0148984019", "nama": "WYLDAN AZRIEL KURNIAWAN", "lp": "L", "ket": "", "t1": 76, "t2": 86, "uh1": 95, "uh2": 86, "t3": 75, "sts": 54, "asas": ""}]}, "7D": {"code": "7D", "roman": "VII-D", "jenjang": "7", "wali": "Millah Arikatul Antikah, S.E.", "students": [{"no": 1, "nis": "10612", "nisn": "3135055993", "nama": "ADLUL FURQON ALFARIZI MASHDARN", "lp": "L", "ket": "", "t1": 76, "t2": 80, "uh1": 76, "uh2": 80, "t3": 78, "sts": 52, "asas": ""}, {"no": 2, "nis": "10613", "nisn": "3136618489", "nama": "AGUNG BUDI SETYAWAN", "lp": "L", "ket": "", "t1": 76, "t2": 80, "uh1": 82, "uh2": 80, "t3": 80, "sts": 54, "asas": ""}, {"no": 3, "nis": "10614", "nisn": "0133966641", "nama": "ALIVA BUNGA SETIAYU", "lp": "P", "ket": "BD1", "t1": 80, "t2": 80, "uh1": 92, "uh2": 85, "t3": 84, "sts": 58, "asas": ""}, {"no": 4, "nis": "10615", "nisn": "3138855429", "nama": "ANZHA NUR RATIH OKTAVIA", "lp": "P", "ket": "Waka", "t1": 88, "t2": 92, "uh1": 94, "uh2": 90, "t3": 88, "sts": 60, "asas": ""}, {"no": 5, "nis": "10616", "nisn": "0143163876", "nama": "ARJUNA ILYAS HIDAYATULLOH", "lp": "L", "ket": "", "t1": 78, "t2": 76, "uh1": 80, "uh2": 80, "t3": 80, "sts": 53, "asas": ""}, {"no": 6, "nis": "10617", "nisn": "0138509455", "nama": "ARREHAN NUR VIKRI", "lp": "L", "ket": "", "t1": 74, "t2": 74, "uh1": 74, "uh2": 74, "t3": 74, "sts": 47, "asas": ""}, {"no": 7, "nis": "10618", "nisn": "3141481809", "nama": "BINTANG BERLIAN SYAHPUTRA", "lp": "L", "ket": "", "t1": 74, "t2": 74, "uh1": 74, "uh2": 74, "t3": 74, "sts": 47, "asas": ""}, {"no": 8, "nis": "10619", "nisn": "3139479715", "nama": "DHEA OKTA ADISTYA", "lp": "P", "ket": "B2", "t1": 85, "t2": 95, "uh1": 98, "uh2": 92, "t3": 88, "sts": 62, "asas": ""}, {"no": 9, "nis": "10620", "nisn": "0134738167", "nama": "GRACE RICHARDSON", "lp": "P", "ket": "", "t1": 88, "t2": 94, "uh1": 96, "uh2": 90, "t3": 88, "sts": 60, "asas": ""}, {"no": 10, "nis": "10621", "nisn": "0137099234", "nama": "HENI SHAFARA", "lp": "P", "ket": "CK2", "t1": 88, "t2": 96, "uh1": 99, "uh2": 92, "t3": 90, "sts": 62, "asas": ""}, {"no": 11, "nis": "10622", "nisn": "0148664209", "nama": "INAYATUL MAHBUBAH", "lp": "P", "ket": "CK1", "t1": 86, "t2": 96, "uh1": 99, "uh2": 92, "t3": 88, "sts": 62, "asas": ""}, {"no": 12, "nis": "10623", "nisn": "3146892032", "nama": "JASMINE AMEERAH", "lp": "P", "ket": "", "t1": 88, "t2": 95, "uh1": 100, "uh2": 94, "t3": 88, "sts": 63, "asas": ""}, {"no": 13, "nis": "10624", "nisn": "0137738554", "nama": "KAFFA ASRI WIJAYANTI", "lp": "P", "ket": "", "t1": 88, "t2": 90, "uh1": 97, "uh2": 90, "t3": 88, "sts": 60, "asas": ""}, {"no": 14, "nis": "10625", "nisn": "0132778270", "nama": "KAYLA HAZIRAH LISWAN", "lp": "P", "ket": "", "t1": 85, "t2": 95, "uh1": 99, "uh2": 92, "t3": 88, "sts": 62, "asas": ""}, {"no": 15, "nis": "10626", "nisn": "3134578157", "nama": "KEYLA PUTRI SESILIA", "lp": "P", "ket": "", "t1": 90, "t2": 88, "uh1": 80, "uh2": 85, "t3": 88, "sts": 56, "asas": ""}, {"no": 16, "nis": "10627", "nisn": "3136629989", "nama": "KEYLLA PUTRI AYUDHA", "lp": "P", "ket": "", "t1": 84, "t2": 94, "uh1": 95, "uh2": 90, "t3": 88, "sts": 60, "asas": ""}, {"no": 17, "nis": "10628", "nisn": "3138153565", "nama": "KUSUMA RAKA DEWA", "lp": "L", "ket": "Ketua", "t1": 88, "t2": 88, "uh1": 95, "uh2": 88, "t3": 84, "sts": 59, "asas": ""}, {"no": 18, "nis": "10629", "nisn": "0131327122", "nama": "MOCHAMAD ARIFUL ALIF", "lp": "L", "ket": "", "t1": 76, "t2": 76, "uh1": 80, "uh2": 78, "t3": 88, "sts": 52, "asas": ""}, {"no": 19, "nis": "10630", "nisn": "0148606433", "nama": "MUHAMAD RIZKI EKO PUTRA", "lp": "L", "ket": "", "t1": 76, "t2": 76, "uh1": 80, "uh2": 78, "t3": 76, "sts": 50, "asas": ""}, {"no": 20, "nis": "10631", "nisn": "0136246537", "nama": "MUHAMMAD DIYAS SAIFULLOH", "lp": "L", "ket": "", "t1": 78, "t2": 78, "uh1": 88, "uh2": 80, "t3": 88, "sts": 55, "asas": ""}, {"no": 21, "nis": "10632", "nisn": "0144614445", "nama": "MUHAMMAD FAKHURROZI", "lp": "L", "ket": "", "t1": 76, "t2": 76, "uh1": 76, "uh2": 76, "t3": 88, "sts": 50, "asas": ""}, {"no": 22, "nis": "10633", "nisn": "3130577340", "nama": "NAFISHA RAHMA PUTRI", "lp": "P", "ket": "+1", "t1": 90, "t2": 96, "uh1": 100, "uh2": 95, "t3": 88, "sts": 64, "asas": ""}, {"no": 23, "nis": "10634", "nisn": "0131738201", "nama": "NUGROHO NOTO SUSANTO", "lp": "L", "ket": "", "t1": 80, "t2": 95, "uh1": 80, "uh2": 85, "t3": 88, "sts": 56, "asas": ""}, {"no": 24, "nis": "10635", "nisn": "0144633512", "nama": "RAKA KRISAFAREL DWI PRATAMA", "lp": "L", "ket": "", "t1": 80, "t2": 80, "uh1": 95, "uh2": 85, "t3": 88, "sts": 57, "asas": ""}, {"no": 25, "nis": "10636", "nisn": "0135240890", "nama": "SAFITRI DWI NINGTYAS", "lp": "P", "ket": "", "t1": 80, "t2": 95, "uh1": 95, "uh2": 88, "t3": 80, "sts": 58, "asas": ""}, {"no": 26, "nis": "10637", "nisn": "0131377355", "nama": "SATRIA MAULANA IBRAHIM", "lp": "L", "ket": "", "t1": 83, "t2": 85, "uh1": 80, "uh2": 82, "t3": 88, "sts": 55, "asas": ""}, {"no": 27, "nis": "10638", "nisn": "3146726046", "nama": "SAYYIDAH KHADIJAH WAHONO", "lp": "P", "ket": "", "t1": 88, "t2": 95, "uh1": 95, "uh2": 90, "t3": 88, "sts": 61, "asas": ""}, {"no": 28, "nis": "10639", "nisn": "3135200252", "nama": "SELVANI CITRA ARSYFA", "lp": "P", "ket": "", "t1": 85, "t2": 95, "uh1": 99, "uh2": 92, "t3": 88, "sts": 62, "asas": ""}, {"no": 29, "nis": "10640", "nisn": "0147339902", "nama": "SHIVALIA FAIRY ZAMICA", "lp": "P", "ket": "", "t1": 84, "t2": 95, "uh1": 94, "uh2": 90, "t3": 91, "sts": 61, "asas": ""}, {"no": 30, "nis": "10641", "nisn": "0136326915", "nama": "VANIA CLARISA SUGIONO", "lp": "P", "ket": "", "t1": 85, "t2": 95, "uh1": 99, "uh2": 92, "t3": 91, "sts": 63, "asas": ""}, {"no": 31, "nis": "10642", "nisn": "0135259006", "nama": "VIA AINUN NAZUWA", "lp": "P", "ket": "", "t1": 80, "t2": 96, "uh1": 99, "uh2": 90, "t3": 88, "sts": 61, "asas": ""}]}, "7E": {"code": "7E", "roman": "VII-E", "jenjang": "7", "wali": "Wali Kelas VII-E", "students": []}, "7F": {"code": "7F", "roman": "VII-F", "jenjang": "7", "wali": "Wali Kelas VII-F", "students": []}, "7G": {"code": "7G", "roman": "VII-G", "jenjang": "7", "wali": "Wali Kelas VII-G", "students": []}, "7H": {"code": "7H", "roman": "VII-H", "jenjang": "7", "wali": "Wali Kelas VII-H", "students": []}, "8A": {"code": "8A", "roman": "VIII-A", "jenjang": "8", "wali": "Wali Kelas VIII-A", "students": []}, "8B": {"code": "8B", "roman": "VIII-B", "jenjang": "8", "wali": "Wali Kelas VIII-B", "students": []}, "8C": {"code": "8C", "roman": "VIII-C", "jenjang": "8", "wali": "Wali Kelas VIII-C", "students": []}, "8D": {"code": "8D", "roman": "VIII-D", "jenjang": "8", "wali": "Wali Kelas VIII-D", "students": []}, "8E": {"code": "8E", "roman": "VIII-E", "jenjang": "8", "wali": "Wali Kelas VIII-E", "students": []}, "8F": {"code": "8F", "roman": "VIII-F", "jenjang": "8", "wali": "Wali Kelas VIII-F", "students": []}, "8G": {"code": "8G", "roman": "VIII-G", "jenjang": "8", "wali": "Wali Kelas VIII-G", "students": []}, "8H": {"code": "8H", "roman": "VIII-H", "jenjang": "8", "wali": "Wali Kelas VIII-H", "students": []}, "9A": {"code": "9A", "roman": "IX-A", "jenjang": "9", "wali": "Wali Kelas IX-A", "students": []}, "9B": {"code": "9B", "roman": "IX-B", "jenjang": "9", "wali": "Wali Kelas IX-B", "students": []}, "9C": {"code": "9C", "roman": "IX-C", "jenjang": "9", "wali": "Wali Kelas IX-C", "students": []}, "9D": {"code": "9D", "roman": "IX-D", "jenjang": "9", "wali": "Wali Kelas IX-D", "students": []}, "9E": {"code": "9E", "roman": "IX-E", "jenjang": "9", "wali": "Wali Kelas IX-E", "students": []}, "9F": {"code": "9F", "roman": "IX-F", "jenjang": "9", "wali": "Wali Kelas IX-F", "students": []}, "9G": {"code": "9G", "roman": "IX-G", "jenjang": "9", "wali": "Iwan Winardi, S.Pd.", "students": [{"no": 1, "nis": "10101", "nisn": "0116366356", "nama": "AHMAD EFENDHI", "lp": "L", "ket": "", "t1": 74, "t2": 74, "uh1": 74, "uh2": 74, "t3": 74, "sts": 48, "asas": ""}, {"no": 2, "nis": "10068", "nisn": "0117759813", "nama": "AHMAD REFAN FAIZIN", "lp": "L", "ket": "", "t1": 80, "t2": 78, "uh1": 78, "uh2": 88, "t3": 98, "sts": 56, "asas": ""}, {"no": 3, "nis": "10005", "nisn": "0111724174", "nama": "ALVINO REZA AGUSTIAN", "lp": "L", "ket": "", "t1": 74, "t2": 74, "uh1": 74, "uh2": 74, "t3": 74, "sts": 48, "asas": ""}, {"no": 4, "nis": "10006", "nisn": "0123032399", "nama": "AMEL MUSFITASARI", "lp": "P", "ket": "", "t1": 91, "t2": 95, "uh1": 96, "uh2": 85, "t3": 95, "sts": 62, "asas": ""}, {"no": 5, "nis": "10008", "nisn": "0125131268", "nama": "ANDINI YUNIAR RENAWATI", "lp": "P", "ket": "", "t1": 91, "t2": 90, "uh1": 90, "uh2": 88, "t3": 92, "sts": 60, "asas": ""}, {"no": 6, "nis": "10038", "nisn": "0111874729", "nama": "ANGGUN OCTA VANESA PUTRI", "lp": "P", "ket": "", "t1": 91, "t2": 90, "uh1": 88, "uh2": 94, "t3": 96, "sts": 61, "asas": ""}, {"no": 7, "nis": "10107", "nisn": "3119208604", "nama": "AZILIA DWI ANGGRAINI", "lp": "P", "ket": "", "t1": 85, "t2": 80, "uh1": 96, "uh2": 68, "t3": 96, "sts": 57, "asas": ""}, {"no": 8, "nis": "10043", "nisn": "0119511316", "nama": "CLARESTA ALFIYA NAJWA AZ-ZAHRA", "lp": "P", "ket": "", "t1": 91, "t2": 90, "uh1": 93, "uh2": 96, "t3": 93, "sts": 62, "asas": ""}, {"no": 9, "nis": "10170", "nisn": "0115511798", "nama": "DEAN MUHAMMAD JOYO", "lp": "L", "ket": "", "t1": 80, "t2": 78, "uh1": 81, "uh2": 92, "t3": 98, "sts": 57, "asas": ""}, {"no": 10, "nis": "10236", "nisn": "3122490865", "nama": "DIANDRA ADITIYA PUTRA", "lp": "L", "ket": "", "t1": 76, "t2": 76, "uh1": 76, "uh2": 76, "t3": 76, "sts": 50, "asas": ""}, {"no": 11, "nis": "10047", "nisn": "0127792237", "nama": "FIRLY AUDYA PUTRI IRAWAN", "lp": "P", "ket": "", "t1": 91, "t2": 85, "uh1": 98, "uh2": 96, "t3": 99, "sts": 63, "asas": ""}, {"no": 12, "nis": "10015", "nisn": "0111189085", "nama": "HAURA KHANSA RAFIDA", "lp": "P", "ket": "", "t1": 85, "t2": 95, "uh1": 90, "uh2": 82, "t3": 87, "sts": 59, "asas": ""}, {"no": 13, "nis": "10080", "nisn": "0123789888", "nama": "KINARA YUANA PUTRI", "lp": "P", "ket": "", "t1": 88, "t2": 85, "uh1": 96, "uh2": 80, "t3": 88, "sts": 58, "asas": ""}, {"no": 14, "nis": "10146", "nisn": "0117250222", "nama": "LEFINA ZAHRA PRATIWI", "lp": "P", "ket": "", "t1": 88, "t2": 90, "uh1": 90, "uh2": 85, "t3": 93, "sts": 60, "asas": ""}, {"no": 15, "nis": "10212", "nisn": "0111926999", "nama": "LEXY ERLINGGA", "lp": "P", "ket": "", "t1": 91, "t2": 100, "uh1": 92, "uh2": 88, "t3": 95, "sts": 62, "asas": ""}, {"no": 16, "nis": "10213", "nisn": "0119517545", "nama": "LUTVIANA SAPUTRI", "lp": "P", "ket": "", "t1": 88, "t2": 80, "uh1": 96, "uh2": 96, "t3": 94, "sts": 61, "asas": ""}, {"no": 17, "nis": "10117", "nisn": "0101096430", "nama": "MOH. WAHYUDI HAMID", "lp": "L", "ket": "", "t1": 78, "t2": 95, "uh1": 96, "uh2": 96, "t3": 96, "sts": 61, "asas": ""}, {"no": 18, "nis": "10184", "nisn": "3116279679", "nama": "MUHAMMAD DAVIN UBAIDILLAH", "lp": "L", "ket": "", "t1": 78, "t2": 78, "uh1": 78, "uh2": 80, "t3": 96, "sts": 55, "asas": ""}, {"no": 19, "nis": "10120", "nisn": "0129444701", "nama": "MUKHAMMAD NUR FIRMANSYAH", "lp": "L", "ket": "", "t1": 78, "t2": 95, "uh1": 96, "uh2": 84, "t3": 96, "sts": 60, "asas": ""}, {"no": 20, "nis": "10220", "nisn": "0122132881", "nama": "NARAYA SWASTI DHARMA", "lp": "P", "ket": "", "t1": 85, "t2": 88, "uh1": 90, "uh2": 96, "t3": 95, "sts": 61, "asas": ""}, {"no": 21, "nis": "10089", "nisn": "0121561418", "nama": "NINDY NUR FADILAH", "lp": "P", "ket": "", "t1": 80, "t2": 80, "uh1": 90, "uh2": 84, "t3": 83, "sts": 56, "asas": ""}, {"no": 22, "nis": "10025", "nisn": "0129501410", "nama": "NIZAM IZZULHAQ ASYAFI'", "lp": "L", "ket": "", "t1": 80, "t2": 78, "uh1": 78, "uh2": 80, "t3": 96, "sts": 55, "asas": ""}, {"no": 23, "nis": "10189", "nisn": "0116137956", "nama": "OKTA ENY WARDANA", "lp": "L", "ket": "", "t1": 88, "t2": 90, "uh1": 96, "uh2": 88, "t3": 88, "sts": 60, "asas": ""}, {"no": 24, "nis": "10027", "nisn": "0126246678", "nama": "PANDU MAHARDHIKA", "lp": "L", "ket": "", "t1": 78, "t2": 80, "uh1": 78, "uh2": 64, "t3": 85, "sts": 51, "asas": ""}, {"no": 25, "nis": "10092", "nisn": "0119858833", "nama": "RAMA RESTU PUTRA PAMADYA", "lp": "L", "ket": "", "t1": 76, "t2": 76, "uh1": 76, "uh2": 76, "t3": 84, "sts": 52, "asas": ""}, {"no": 26, "nis": "10251", "nisn": "0128322791", "nama": "RAYCHA NUR FADILA", "lp": "P", "ket": "", "t1": 91, "t2": 90, "uh1": 94, "uh2": 85, "t3": 93, "sts": 60, "asas": ""}, {"no": 27, "nis": "10252", "nisn": "0116149433", "nama": "REGINA DWI CATUR PRIYANTO", "lp": "P", "ket": "", "t1": 85, "t2": 80, "uh1": 90, "uh2": 95, "t3": 91, "sts": 59, "asas": ""}, {"no": 28, "nis": "10254", "nisn": "0117020501", "nama": "REVAN ANDIKA PUTRA", "lp": "L", "ket": "PIP", "t1": 80, "t2": 88, "uh1": 92, "uh2": 92, "t3": 96, "sts": 60, "asas": ""}, {"no": 29, "nis": "10060", "nisn": "0119429281", "nama": "RIZKA PUTRIASARI", "lp": "P", "ket": "", "t1": 91, "t2": 90, "uh1": 90, "uh2": 96, "t3": 93, "sts": 61, "asas": ""}, {"no": 30, "nis": "10098", "nisn": "3121311017", "nama": "WAHYU SATRIO WIYARTA", "lp": "L", "ket": "", "t1": 88, "t2": 80, "uh1": 96, "uh2": 76, "t3": 94, "sts": 58, "asas": ""}]}, "9H": {"code": "9H", "roman": "IX-H", "jenjang": "9", "wali": "Retno Anggraeni, S.Pd.", "students": [{"no": 1, "nis": "10100", "nisn": "0122439318", "nama": "ADITYA SRIWIJAYA", "lp": "L", "ket": "", "t1": 78, "t2": 76, "uh1": 76, "uh2": 76, "t3": 74, "sts": 48, "asas": ""}, {"no": 2, "nis": "10131", "nisn": "0126429242", "nama": "AHMAD VIGO YUKI RAMADHAN", "lp": "L", "ket": "", "t1": 76, "t2": 80, "uh1": 83, "uh2": 88, "t3": 94, "sts": 54, "asas": ""}, {"no": 3, "nis": "10037", "nisn": "0116326994", "nama": "ANGGRAENI ZAHRA OKTAVIA", "lp": "P", "ket": "SK 1", "t1": 78, "t2": 88, "uh1": 88, "uh2": 96, "t3": 94, "sts": 60, "asas": ""}, {"no": 4, "nis": "10167", "nisn": "0114776335", "nama": "ARFINA NOVITA SARI", "lp": "P", "ket": "", "t1": 78, "t2": 85, "uh1": 87, "uh2": 96, "t3": 93, "sts": 59, "asas": ""}, {"no": 5, "nis": "10233", "nisn": "3123821746", "nama": "AZAM FATIH HIDAYATULLAH", "lp": "L", "ket": "", "t1": 85, "t2": 88, "uh1": 84, "uh2": 88, "t3": 88, "sts": 58, "asas": ""}, {"no": 6, "nis": "10168", "nisn": "0122099781", "nama": "AZZA AYU FEBRIANA", "lp": "P", "ket": "", "t1": 80, "t2": 88, "uh1": 90, "uh2": 92, "t3": 92, "sts": 60, "asas": ""}, {"no": 7, "nis": "10044", "nisn": "0114251650", "nama": "DAVID SANTOSO", "lp": "L", "ket": "Ketua", "t1": 78, "t2": 88, "uh1": 83, "uh2": 100, "t3": 88, "sts": 60, "asas": ""}, {"no": 8, "nis": "10045", "nisn": "0116553319", "nama": "DELA PUTRI WULANDARI", "lp": "P", "ket": "", "t1": 85, "t2": 88, "uh1": 87, "uh2": 76, "t3": 93, "sts": 58, "asas": ""}, {"no": 9, "nis": "10077", "nisn": "3117964081", "nama": "DEVAN UBAYDILLAH", "lp": "L", "ket": "", "t1": 78, "t2": 88, "uh1": 88, "uh2": 96, "t3": 86, "sts": 59, "asas": ""}, {"no": 10, "nis": "10078", "nisn": "0112470696", "nama": "DIVVO ARYA FRANATA", "lp": "L", "ket": "Waka", "t1": 80, "t2": 88, "uh1": 90, "uh2": 80, "t3": 96, "sts": 59, "asas": ""}, {"no": 11, "nis": "10140", "nisn": "0125327060", "nama": "HANUNG FEBRIANSYAH", "lp": "L", "ket": "", "t1": 78, "t2": 88, "uh1": 76, "uh2": 84, "t3": 88, "sts": 56, "asas": ""}, {"no": 12, "nis": "10142", "nisn": "0116822800", "nama": "ICHA DEVINA LUTFIAH", "lp": "P", "ket": "", "t1": 88, "t2": 88, "uh1": 90, "uh2": 96, "t3": 96, "sts": 62, "asas": ""}, {"no": 13, "nis": "10019", "nisn": "0116275560", "nama": "INKA ALMA ANGGRAINI", "lp": "P", "ket": "", "t1": 85, "t2": 88, "uh1": 80, "uh2": 96, "t3": 76, "sts": 58, "asas": ""}, {"no": 14, "nis": "10175", "nisn": "0119340107", "nama": "INTAN MARFUATUL JANNAH", "lp": "P", "ket": "", "t1": 80, "t2": 91, "uh1": 100, "uh2": 90, "t3": 96, "sts": 62, "asas": ""}, {"no": 15, "nis": "10207", "nisn": "3129073956", "nama": "IZZAH FIKRIA NAWABIKA", "lp": "P", "ket": "", "t1": 85, "t2": 91, "uh1": 95, "uh2": 84, "t3": 91, "sts": 61, "asas": ""}, {"no": 16, "nis": "10210", "nisn": "0113766106", "nama": "KAGUNG WIRANTO", "lp": "L", "ket": "", "t1": 85, "t2": 91, "uh1": 82, "uh2": 80, "t3": 82, "sts": 57, "asas": ""}, {"no": 17, "nis": "10260", "nisn": "0125172310", "nama": "MAHAD MADANI RAFAN", "lp": "L", "ket": "", "t1": 80, "t2": 85, "uh1": 90, "uh2": 84, "t3": 88, "sts": 58, "asas": ""}, {"no": 18, "nis": "10243", "nisn": "0116492306", "nama": "MUHAMMAD AINURROFIQ SIROJUDIN", "lp": "L", "ket": "", "t1": 85, "t2": 88, "uh1": 67, "uh2": 80, "t3": 72, "sts": 52, "asas": ""}, {"no": 19, "nis": "10217", "nisn": "3118258842", "nama": "MUHAMMAD ARYA RAMADHAN", "lp": "L", "ket": "", "t1": 80, "t2": 88, "uh1": 95, "uh2": 96, "t3": 94, "sts": 61, "asas": ""}, {"no": 20, "nis": "10087", "nisn": "0129144689", "nama": "NAURA ANGGUN PUTRI RAHMAWATI", "lp": "P", "ket": "", "t1": 85, "t2": 88, "uh1": 84, "uh2": 96, "t3": 98, "sts": 61, "asas": ""}, {"no": 21, "nis": "10122", "nisn": "0119786540", "nama": "NIA RAHMA DANI", "lp": "P", "ket": "", "t1": 80, "t2": 88, "uh1": 90, "uh2": 92, "t3": 91, "sts": 60, "asas": ""}, {"no": 22, "nis": "10123", "nisn": "0115268348", "nama": "NIKEN ANDIRA", "lp": "P", "ket": "BD 1", "t1": 80, "t2": 85, "uh1": 94, "uh2": 92, "t3": 76, "sts": 58, "asas": ""}, {"no": 23, "nis": "10026", "nisn": "3129696175", "nama": "NUR DIANA FARIDA", "lp": "P", "ket": "", "t1": 85, "t2": 88, "uh1": 95, "uh2": 100, "t3": 98, "sts": 63, "asas": ""}, {"no": 24, "nis": "10249", "nisn": "0117624295", "nama": "PUSPITA MEI ANGGRAINI", "lp": "P", "ket": "", "t1": 80, "t2": 88, "uh1": 90, "uh2": 96, "t3": 98, "sts": 61, "asas": ""}, {"no": 25, "nis": "10091", "nisn": "0123382912", "nama": "PUTRA DANA MAULANA", "lp": "L", "ket": "", "t1": 80, "t2": 88, "uh1": 90, "uh2": 96, "t3": 92, "sts": 60, "asas": ""}, {"no": 26, "nis": "10058", "nisn": "0112189841", "nama": "RAHMAT ZIDAN ARYA PRATAMA", "lp": "L", "ket": "", "t1": 85, "t2": 91, "uh1": 90, "uh2": 80, "t3": 95, "sts": 60, "asas": ""}, {"no": 27, "nis": "10253", "nisn": "3117850177", "nama": "RENA DEFANY", "lp": "P", "ket": "", "t1": 88, "t2": 91, "uh1": 100, "uh2": 76, "t3": 96, "sts": 61, "asas": ""}, {"no": 28, "nis": "10031", "nisn": "0114786859", "nama": "REZKY ALFIN RAHMATULLOH", "lp": "L", "ket": "", "t1": 88, "t2": 88, "uh1": 90, "uh2": 72, "t3": 88, "sts": 58, "asas": ""}, {"no": 29, "nis": "10065", "nisn": "0115026384", "nama": "TRI ANANDYA KANIA GITHA PRAMESWARI", "lp": "P", "ket": "BD 2", "t1": 80, "t2": 91, "uh1": 98, "uh2": 96, "t3": 96, "sts": 62, "asas": ""}, {"no": 30, "nis": "10226", "nisn": "0116410404", "nama": "WIDI NUR AZIZAH", "lp": "P", "ket": "SK 2", "t1": 80, "t2": 91, "uh1": 90, "uh2": 96, "t3": 91, "sts": 61, "asas": ""}]}};
+
+const DEFAULT_CONFIG = {
+  kktp: 76,
+  bobotFmt: 50,
+  bobotSts: 20,
+  bobotAsas: 30,
+  maxKatrol: 96,
+  bonus: 2
+};
+
+const STORAGE_KEY_DB = 'spensago_nilai_db_v1';
+const STORAGE_KEY_CFG = 'spensago_nilai_cfg_v1';
+
+let db = JSON.parse(localStorage.getItem(STORAGE_KEY_DB)) || JSON.parse(JSON.stringify(DEFAULT_CLASSES));
+let cfg = JSON.parse(localStorage.getItem(STORAGE_KEY_CFG)) || { ...DEFAULT_CONFIG };
+let activeCode = '7A';
+let activeTab = 'input'; // 'input' | 'katrol' | 'rekap'
+let deferredPrompt = null;
+
+function persist() {
+  localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(db));
+  localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(cfg));
+}
+
+// Register Service Worker for Offline PWA & APK readiness
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('btnInstallPWA').style.display = 'inline-flex';
+});
+
+function installPWA() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => {
+    deferredPrompt = null;
+    document.getElementById('btnInstallPWA').style.display = 'none';
+  });
+}
+
+// Calculation Engine (Matches Excel v2 Formulas Exactly)
+function computeStudentMetrics(st, minMurni, maxMurni, jenjang) {
+  const nums = [st.t1, st.t2, st.uh1, st.uh2, st.t3].map(v => parseFloat(v)).filter(v => !isNaN(v));
+  const avgFmt = nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : 0;
+  const stsVal = parseFloat(st.sts);
+  const asasVal = parseFloat(st.asas);
+
+  const wFmt = cfg.bobotFmt / 100;
+  const wSts = cfg.bobotSts / 100;
+  const wAsas = cfg.bobotAsas / 100;
+
+  let murni = 0;
+  if (isNaN(asasVal)) {
+    // Adaptive proportional before ASAS is entered
+    const denom = (wFmt + wSts) || 1;
+    const s = isNaN(stsVal) ? avgFmt : stsVal;
+    murni = Math.round(((avgFmt * wFmt + s * wSts) / denom) * 10) / 10;
+  } else {
+    const s = isNaN(stsVal) ? 0 : stsVal;
+    murni = Math.round((avgFmt * wFmt + s * wSts + asasVal * wAsas) * 10) / 10;
+  }
+
+  const statusKktp = murni >= cfg.kktp ? 'Tuntas' : 'Belum Tuntas';
+
+  // Katrol Linear
+  let lin = cfg.kktp;
+  if (maxMurni > minMurni) {
+    lin = cfg.kktp + ((murni - minMurni) / (maxMurni - minMurni)) * (cfg.maxKatrol - cfg.kktp);
+  } else if (murni >= cfg.kktp) {
+    lin = Math.max(cfg.kktp, murni);
+  }
+
+  const ket = (st.ket || '').trim();
+  let bonus = 0;
+  if (['+2', 'Ketua', 'Waka'].includes(ket)) {
+    bonus = cfg.bonus;
+  } else if (['+1', 'BD1', 'BD 1', 'BD 2', 'B2', 'CK1', 'CK2', 'SK 1', 'SK 2'].includes(ket)) {
+    bonus = Math.round(cfg.bonus / 2);
+  }
+
+  let rapor = 0;
+  if (ket === 'ABK') {
+    rapor = Math.max(cfg.kktp, Math.round(lin));
+  } else {
+    rapor = Math.min(98, Math.round(lin + bonus));
+  }
+
+  const naik = Math.round((rapor - murni) * 10) / 10;
+  let predikat = 'D (Perlu Bimbingan)';
+  if (rapor >= 92) predikat = 'A (Sangat Baik)';
+  else if (rapor >= 84) predikat = 'B (Baik)';
+  else if (rapor >= cfg.kktp) predikat = 'C (Cukup)';
+
+  let materi = 'teks deskripsi, puisi rakyat, cerita fantasi, dan teks prosedur';
+  if (String(jenjang) === '8') materi = 'teks laporan hasil observasi, iklan/poster, artikel ilmiah populer, dan ulasan karya';
+  else if (String(jenjang) === '9') materi = 'teks laporan percobaan, pidato persuasif, cerita pendek, dan teks tanggapan';
+
+  let deskripsi = `Cukup mampu memahami ${materi}, perlu latihan berkelanjutan dalam struktur dan kebahasaan.`;
+  if (rapor >= 92) {
+    deskripsi = `Menunjukkan penguasaan sangat baik dalam memahami, menelaah, dan menyajikan ${materi}.`;
+  } else if (rapor >= 84) {
+    deskripsi = `Menunjukkan penguasaan baik dalam memahami dan menyajikan ${materi}.`;
+  }
+
+  return { avgFmt, murni, statusKktp, lin, bonus, rapor, naik, predikat, deskripsi };
+}
+
+function getClassComputed(code) {
+  const cls = db[code];
+  if (!cls || !cls.students.length) return [];
+  // First pass for murni min/max
+  const rawMurni = cls.students.map(st => {
+    const nums = [st.t1, st.t2, st.uh1, st.uh2, st.t3].map(v => parseFloat(v)).filter(v => !isNaN(v));
+    const avgFmt = nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : 0;
+    const stsVal = parseFloat(st.sts);
+    const asasVal = parseFloat(st.asas);
+    const wFmt = cfg.bobotFmt / 100, wSts = cfg.bobotSts / 100, wAsas = cfg.bobotAsas / 100;
+    if (isNaN(asasVal)) {
+      const denom = (wFmt + wSts) || 1;
+      const s = isNaN(stsVal) ? avgFmt : stsVal;
+      return Math.round(((avgFmt * wFmt + s * wSts) / denom) * 10) / 10;
+    }
+    return Math.round((avgFmt * wFmt + (isNaN(stsVal)?0:stsVal) * wSts + asasVal * wAsas) * 10) / 10;
+  });
+  const minM = Math.min(...rawMurni);
+  const maxM = Math.max(...rawMurni);
+  return cls.students.map(st => ({
+    ...st,
+    ...computeStudentMetrics(st, minM, maxM, cls.jenjang)
+  }));
+}
+
+function renderClassBar() {
+  const bar = document.getElementById('classBar');
+  const groups = { '7': [], '8': [], '9': [] };
+  Object.values(db).forEach(cls => {
+    const j = String(cls.jenjang || cls.code[0] || '7');
+    if (!groups[j]) groups[j] = [];
+    groups[j].push(cls);
+  });
+
+  let html = '';
+  [['7', 'Kelas VII'], ['8', 'Kelas VIII'], ['9', 'Kelas IX']].forEach(([jKey, jLabel]) => {
+    const list = (groups[jKey] || []).sort((a, b) => a.code.localeCompare(b.code));
+    html += `<div class="jenjang-row"><span class="jenjang-label">${jLabel}:</span>`;
+    list.forEach(cls => {
+      const cnt = cls.students.length;
+      const isAct = cls.code === activeCode ? 'active' : '';
+      const hasD = cnt > 0 ? 'has-data' : '';
+      html += `<button class="chip ${hasD} ${isAct}" onclick="selectClass('${cls.code}')">
+        ${cls.code} <span class="badge-cnt">(${cnt})</span>
+      </button>`;
+    });
+    html += `</div>`;
+  });
+  bar.innerHTML = html;
+}
+
+function selectClass(code) {
+  activeCode = code;
+  renderAll();
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.getElementById('tabInput').classList.toggle('active', tab === 'input');
+  document.getElementById('tabKatrol').classList.toggle('active', tab === 'katrol');
+  document.getElementById('tabRekap').classList.toggle('active', tab === 'rekap');
+  renderTable();
+}
+
+function renderStats() {
+  const cls = db[activeCode];
+  const rows = getClassComputed(activeCode);
+  const total = rows.length;
+  const asasDone = rows.filter(r => r.asas !== '' && !isNaN(parseFloat(r.asas))).length;
+  const tuntasMurni = rows.filter(r => r.murni >= cfg.kktp).length;
+  const avgMurni = total ? (rows.reduce((a, b) => a + b.murni, 0) / total).toFixed(1) : '0.0';
+  const avgRapor = total ? (rows.reduce((a, b) => a + b.rapor, 0) / total).toFixed(1) : '0.0';
+
+  document.getElementById('activeClassTitle').textContent = `Kelas ${cls.roman} (${cls.code}) — Bahasa Indonesia`;
+  document.getElementById('activeClassSub').textContent = `Wali Kelas: ${cls.wali} | KKTP: ${cfg.kktp} | Bobot: Fmt ${cfg.bobotFmt}% : STS ${cfg.bobotSts}% : ASAS ${cfg.bobotAsas}%`;
+  document.getElementById('printDocTitle').textContent = `DAFTAR NILAI SEMESTER GANJIL 2026/2027 — KELAS ${cls.roman} (${cls.code})`;
+  document.getElementById('printDocSub').textContent = `Mata Pelajaran: Bahasa Indonesia | Wali Kelas: ${cls.wali} | KKTP: ${cfg.kktp}`;
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><div class="lbl">Jumlah Siswa</div><div class="val">${total}</div></div>
+    <div class="stat-card"><div class="lbl">ASAS Terisi</div><div class="val">${asasDone} / ${total}</div></div>
+    <div class="stat-card"><div class="lbl">Tuntas Murni</div><div class="val">${tuntasMurni} (${total ? Math.round(tuntasMurni/total*100) : 0}%)</div></div>
+    <div class="stat-card"><div class="lbl">Rata-Rata Murni</div><div class="val">${avgMurni}</div></div>
+    <div class="stat-card accent"><div class="lbl">Rata-Rata Rapor</div><div class="val">${avgRapor}</div></div>
+  `;
+}
+
+function updateStudentField(idx, field, val) {
+  const st = db[activeCode].students[idx];
+  if (!st) return;
+  if (['t1','t2','uh1','uh2','t3','sts','asas'].includes(field)) {
+    st[field] = val === '' ? '' : Number(val);
+  } else {
+    st[field] = val;
+  }
+  persist();
+  renderStats();
+  // Recompute row live without losing input focus
+  const rows = getClassComputed(activeCode);
+  const r = rows[idx];
+  const avgEl = document.getElementById(`cell-avg-${idx}`);
+  const murniEl = document.getElementById(`cell-murni-${idx}`);
+  const statEl = document.getElementById(`cell-stat-${idx}`);
+  if (avgEl) avgEl.textContent = r.avgFmt.toFixed(1);
+  if (murniEl) murniEl.textContent = r.murni.toFixed(1);
+  if (statEl) {
+    statEl.innerHTML = `<span class="pill ${r.murni >= cfg.kktp ? 'pill-ok' : 'pill-no'}">${r.statusKktp}</span>`;
+  }
+}
+
+function deleteStudent(idx) {
+  const st = db[activeCode].students[idx];
+  if (!st) return;
+  if (!confirm(`Hapus siswa "${st.nama}" dari kelas ${activeCode}?`)) return;
+  db[activeCode].students.splice(idx, 1);
+  db[activeCode].students.forEach((s, i) => s.no = i + 1);
+  persist();
+  renderAll();
+}
+
+function renderTable() {
+  const container = document.getElementById('tableContainer');
+  const rows = getClassComputed(activeCode);
+
+  if (activeTab === 'rekap') {
+    let html = `<table><thead><tr>
+      <th>No</th><th>Kelas</th><th>Wali Kelas</th><th>Siswa</th>
+      <th class="amber-th">ASAS Terisi</th><th class="teal-th">Tuntas Murni</th>
+      <th class="teal-th">Rata Murni</th><th class="teal-th">Rata Rapor</th><th>Aksi</th>
+    </tr></thead><tbody>`;
+    Object.values(db).sort((a,b) => a.code.localeCompare(b.code)).forEach((cls, i) => {
+      const cRows = getClassComputed(cls.code);
+      const tot = cRows.length;
+      const asasD = cRows.filter(x => x.asas !== '' && !isNaN(parseFloat(x.asas))).length;
+      const tun = cRows.filter(x => x.murni >= cfg.kktp).length;
+      const avgM = tot ? (cRows.reduce((a,b) => a + b.murni, 0) / tot).toFixed(1) : '-';
+      const avgR = tot ? (cRows.reduce((a,b) => a + b.rapor, 0) / tot).toFixed(1) : '-';
+      html += `<tr>
+        <td>${i+1}</td>
+        <td><strong>${cls.roman} (${cls.code})</strong></td>
+        <td style="text-align:left;">${cls.wali}</td>
+        <td>${tot}</td>
+        <td>${asasD} / ${tot}</td>
+        <td>${tot ? `${tun} (${Math.round(tun/tot*100)}%)` : '-'}</td>
+        <td>${avgM}</td>
+        <td><strong>${avgR}</strong></td>
+        <td><button class="btn btn-teal btn-sm" onclick="selectClass('${cls.code}'); switchTab('input');">Buka</button></td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+    container.innerHTML = html;
+    return;
+  }
+
+  if (!rows.length) {
+    container.innerHTML = `<div style="padding:36px; text-align:center; color:#64748b;">
+      <p style="font-size:0.95rem; font-weight:600; margin-bottom:8px;">Belum ada data siswa di Kelas ${db[activeCode].roman} (${activeCode}).</p>
+      <p style="font-size:0.82rem; margin-bottom:14px;">Klik tombol <strong>+ Tambah Siswa</strong> atau <strong>📋 Tempel Data Siswa</strong> dari Excel untuk mengisi daftar siswa kelas ini.</p>
+      <button class="btn btn-teal" onclick="openAddStudentModal()">+ Tambah Siswa Pertama</button>
+    </div>`;
+    return;
+  }
+
+  if (activeTab === 'input') {
+    let html = `<table><thead><tr>
+      <th>No</th><th>NIS</th><th style="text-align:left;">Nama Siswa</th><th>L/P</th><th>Catatan</th>
+      <th class="teal-th">T1 (Jul)</th><th class="teal-th">T2 (Agu)</th><th class="teal-th">UH1 (Sep)</th>
+      <th class="teal-th">UH2 (Okt)</th><th class="teal-th">T3 (Nov)</th>
+      <th class="teal-th">Rata Fmt</th><th class="teal-th">STS Nov</th>
+      <th class="amber-th">ASAS Ganjil</th><th class="teal-th">Nilai Murni</th>
+      <th>Status KKTP</th><th class="no-print">Hapus</th>
+    </tr></thead><tbody>`;
+
+    rows.forEach((r, idx) => {
+      html += `<tr>
+        <td>${r.no}</td>
+        <td>${r.nis}</td>
+        <td class="nama-col">${r.nama}</td>
+        <td>${r.lp}</td>
+        <td><input class="ket-in" type="text" value="${r.ket || ''}" onchange="updateStudentField(${idx},'ket',this.value)" /></td>
+        <td><input class="score-in" type="number" min="0" max="100" value="${r.t1}" oninput="updateStudentField(${idx},'t1',this.value)" /></td>
+        <td><input class="score-in" type="number" min="0" max="100" value="${r.t2}" oninput="updateStudentField(${idx},'t2',this.value)" /></td>
+        <td><input class="score-in" type="number" min="0" max="100" value="${r.uh1}" oninput="updateStudentField(${idx},'uh1',this.value)" /></td>
+        <td><input class="score-in" type="number" min="0" max="100" value="${r.uh2}" oninput="updateStudentField(${idx},'uh2',this.value)" /></td>
+        <td><input class="score-in" type="number" min="0" max="100" value="${r.t3}" oninput="updateStudentField(${idx},'t3',this.value)" /></td>
+        <td id="cell-avg-${idx}">${r.avgFmt.toFixed(1)}</td>
+        <td><input class="score-in" type="number" min="0" max="100" value="${r.sts}" oninput="updateStudentField(${idx},'sts',this.value)" /></td>
+        <td><input class="score-in asas-in" type="number" min="0" max="100" placeholder="ASAS" value="${r.asas}" oninput="updateStudentField(${idx},'asas',this.value)" /></td>
+        <td id="cell-murni-${idx}" style="font-weight:700;">${r.murni.toFixed(1)}</td>
+        <td id="cell-stat-${idx}"><span class="pill ${r.murni >= cfg.kktp ? 'pill-ok' : 'pill-no'}">${r.statusKktp}</span></td>
+        <td class="no-print"><button class="btn btn-danger btn-sm" onclick="deleteStudent(${idx})">✕</button></td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+    container.innerHTML = html;
+  } else if (activeTab === 'katrol') {
+    let html = `<table><thead><tr>
+      <th>No</th><th>NIS</th><th style="text-align:left;">Nama Siswa</th><th>L/P</th><th>Catatan</th>
+      <th class="teal-th">Nilai Murni</th><th class="teal-th">Katrol Linear</th><th class="teal-th">Bonus</th>
+      <th class="teal-th">Nilai Rapor</th><th>Naik</th><th>Predikat</th>
+      <th style="text-align:left;">Deskripsi Capaian Kompetensi (Siap Salin e-Rapor)</th>
+    </tr></thead><tbody>`;
+
+    rows.forEach((r) => {
+      html += `<tr>
+        <td>${r.no}</td>
+        <td>${r.nis}</td>
+        <td class="nama-col">${r.nama}</td>
+        <td>${r.lp}</td>
+        <td>${r.ket || '-'}</td>
+        <td><strong>${r.murni.toFixed(1)}</strong></td>
+        <td>${r.lin.toFixed(1)}</td>
+        <td>+${r.bonus}</td>
+        <td><span class="pill pill-rapor">${r.rapor}</span></td>
+        <td>+${r.naik.toFixed(1)}</td>
+        <td>${r.predikat}</td>
+        <td class="desc-col">${r.deskripsi}</td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+    container.innerHTML = html;
+  }
+}
+
+function renderAll() {
+  renderClassBar();
+  renderStats();
+  renderTable();
+}
+
+// Modals Handlers
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+function openAddClassModal() {
+  document.getElementById('newClassCode').value = '';
+  document.getElementById('newClassWali').value = '';
+  openModal('modalAddClass');
+}
+
+function saveNewClass() {
+  const rawCode = document.getElementById('newClassCode').value.trim().toUpperCase();
+  const jenjang = document.getElementById('newClassJenjang').value;
+  const wali = document.getElementById('newClassWali').value.trim() || `Wali Kelas ${rawCode}`;
+  if (!rawCode) { alert('Masukkan kode kelas terlebih dahulu (misal: 7I atau 8A).'); return; }
+  const romanPrefix = jenjang === '7' ? 'VII' : (jenjang === '8' ? 'VIII' : 'IX');
+  const suffix = rawCode.replace(/^[789]/, '') || rawCode;
+  db[rawCode] = {
+    code: rawCode,
+    roman: `${romanPrefix}-${suffix}`,
+    jenjang: jenjang,
+    wali: wali,
+    students: db[rawCode] ? db[rawCode].students : []
+  };
+  activeCode = rawCode;
+  persist();
+  closeModal('modalAddClass');
+  renderAll();
+}
+
+function editActiveClassMeta() {
+  const cls = db[activeCode];
+  const newWali = prompt(`Ubah Nama Wali Kelas untuk ${cls.roman} (${cls.code}):`, cls.wali);
+  if (newWali !== null && newWali.trim() !== '') {
+    cls.wali = newWali.trim();
+    persist();
+    renderStats();
+  }
+}
+
+function openAddStudentModal() {
+  document.getElementById('lblAddStClass').textContent = `${db[activeCode].roman} (${activeCode})`;
+  document.getElementById('stNis').value = '';
+  document.getElementById('stNisn').value = '';
+  document.getElementById('stNama').value = '';
+  document.getElementById('stKet').value = '';
+  openModal('modalAddStudent');
+}
+
+function saveNewStudent() {
+  const nama = document.getElementById('stNama').value.trim().toUpperCase();
+  if (!nama) { alert('Nama siswa wajib diisi.'); return; }
+  const list = db[activeCode].students;
+  list.push({
+    no: list.length + 1,
+    nis: document.getElementById('stNis').value.trim(),
+    nisn: document.getElementById('stNisn').value.trim(),
+    nama: nama,
+    lp: document.getElementById('stLp').value,
+    ket: document.getElementById('stKet').value.trim(),
+    t1: 78, t2: 78, uh1: 78, uh2: 78, t3: 78, sts: 60, asas: ''
+  });
+  persist();
+  closeModal('modalAddStudent');
+  renderAll();
+}
+
+function openBulkPasteModal() {
+  document.getElementById('lblBulkClass').textContent = `${db[activeCode].roman} (${activeCode})`;
+  document.getElementById('bulkText').value = '';
+  openModal('modalBulkPaste');
+}
+
+function processBulkPaste() {
+  const raw = document.getElementById('bulkText').value.trim();
+  if (!raw) return;
+  const lines = raw.split(/\r?\n/);
+  const list = db[activeCode].students;
+  lines.forEach(line => {
+    const parts = line.split('\t').map(s => s.trim());
+    if (parts.length >= 3) {
+      list.push({
+        no: list.length + 1,
+        nis: parts[0] || '',
+        nisn: parts[1] || '',
+        nama: (parts[2] || '').toUpperCase(),
+        lp: (parts[3] || 'L').toUpperCase().startsWith('P') ? 'P' : 'L',
+        ket: parts[4] || '',
+        t1: 78, t2: 78, uh1: 78, uh2: 78, t3: 78, sts: 60, asas: ''
+      });
+    }
+  });
+  persist();
+  closeModal('modalBulkPaste');
+  renderAll();
+}
+
+function openSettingsModal() {
+  document.getElementById('cfgKktp').value = cfg.kktp;
+  document.getElementById('cfgMaxKatrol').value = cfg.maxKatrol;
+  document.getElementById('cfgBobotFmt').value = cfg.bobotFmt;
+  document.getElementById('cfgBobotSts').value = cfg.bobotSts;
+  document.getElementById('cfgBobotAsas').value = cfg.bobotAsas;
+  document.getElementById('cfgBonus').value = cfg.bonus;
+  openModal('modalSettings');
+}
+
+function saveSettings() {
+  const f = Number(document.getElementById('cfgBobotFmt').value);
+  const s = Number(document.getElementById('cfgBobotSts').value);
+  const a = Number(document.getElementById('cfgBobotAsas').value);
+  if (f + s + a !== 100) {
+    alert(`Total bobot harus 100% (saat ini: ${f + s + a}%).`);
+    return;
+  }
+  cfg.kktp = Number(document.getElementById('cfgKktp').value);
+  cfg.maxKatrol = Number(document.getElementById('cfgMaxKatrol').value);
+  cfg.bobotFmt = f;
+  cfg.bobotSts = s;
+  cfg.bobotAsas = a;
+  cfg.bonus = Number(document.getElementById('cfgBonus').value);
+  persist();
+  closeModal('modalSettings');
+  renderAll();
+}
+
+function resetDefaultData() {
+  if (!confirm('Kembalikan seluruh data nilai & pengaturan ke kondisi awal? Perubahan yang belum diekspor akan hilang.')) return;
+  localStorage.removeItem(STORAGE_KEY_DB);
+  localStorage.removeItem(STORAGE_KEY_CFG);
+  db = JSON.parse(JSON.stringify(DEFAULT_CLASSES));
+  cfg = { ...DEFAULT_CONFIG };
+  renderAll();
+  closeModal('modalSettings');
+}
+
+function openHelpModal() { openModal('modalHelp'); }
+
+function exportExcelAll() {
+  if (typeof XLSX === 'undefined') {
+    alert('Fitur ekspor .xlsx membutuhkan koneksi internet untuk memuat pustaka SheetJS, atau gunakan tombol Cetak / PDF yang bekerja 100% offline.');
+    return;
+  }
+  const wb = XLSX.utils.book_new();
+  Object.values(db).sort((a,b) => a.code.localeCompare(b.code)).forEach(cls => {
+    if (!cls.students.length) return;
+    const rows = getClassComputed(cls.code);
+    const sheetData = rows.map(r => ({
+      'No': r.no,
+      'NIS': r.nis,
+      'NISN': r.nisn,
+      'Nama Siswa': r.nama,
+      'L/P': r.lp,
+      'Catatan': r.ket,
+      'Tugas 1': r.t1,
+      'Tugas 2': r.t2,
+      'UH 1': r.uh1,
+      'UH 2': r.uh2,
+      'Tugas 3': r.t3,
+      'Rata Formatif': Number(r.avgFmt.toFixed(1)),
+      'STS Nov': r.sts,
+      'ASAS Ganjil': r.asas === '' ? '' : Number(r.asas),
+      'Nilai Akhir Murni': r.murni,
+      'Katrol Linear': Number(r.lin.toFixed(1)),
+      'Bonus': r.bonus,
+      'Nilai Rapor Final': r.rapor,
+      'Predikat': r.predikat,
+      'Deskripsi e-Rapor': r.deskripsi
+    }));
+    const ws = XLSX.utils.json_to_sheet(sheetData);
+    XLSX.utils.book_append_sheet(wb, ws, `${cls.code} - Lengkap`);
+  });
+  XLSX.writeFile(wb, 'Export_Nilai_Spensago_7A-9H_Ganjil_2026-2027.xlsx');
+}
+
+renderAll();
+</script>
+</body>
+</html>

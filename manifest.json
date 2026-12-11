@@ -1,0 +1,24 @@
+{
+  "name": "SPENSAGO NILAI PRO (7A - 9H)",
+  "short_name": "Nilai Spensago",
+  "description": "Aplikasi Pengolahan Nilai, ASAS, Katrol Rapor & Deskripsi e-Rapor SMP Negeri 1 Gondang (Kelas VII-A s.d. IX-H)",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#115e59",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
